@@ -1,0 +1,29 @@
+public function encrypt_value($decrypted_value, $cipher)
+    {
+        $encryption_key = 'MYKEY';
+        $ivlen = openssl_cipher_iv_length($cipher);
+        $iv = openssl_random_pseudo_bytes($ivlen);
+        $ciphertext_raw = openssl_encrypt($decrypted_value, $cipher, $encryption_key, $options=OPENSSL_RAW_DATA, $iv);
+        $hmac = hash_hmac('sha256', $ciphertext_raw, $encryption_key, $as_binary=true);
+        $encrypted_string = base64_encode( $iv.$hmac.$ciphertext_raw );
+        $encrypted_string = rawurlencode($encrypted_string);
+        return $encrypted_string;
+    }
+
+ public function decrypt_query_values($encrypted_value, $cipher)
+    {
+
+        $encryption_key = 'MYKEY';
+        $c = base64_decode($encrypted_value);
+        $ivlen = openssl_cipher_iv_length($cipher);
+        $iv = substr($c, 0, $ivlen);
+        if(strlen($iv) != $ivlen)
+            return false;
+        $hmac = substr($c, $ivlen, $sha2len=32);
+        $ciphertext_raw = substr($c, $ivlen+$sha2len);
+        $original_plaintext = openssl_decrypt($ciphertext_raw, $cipher, $encryption_key, $options=OPENSSL_RAW_DATA, $iv);
+        $calcmac = hash_hmac('sha256', $ciphertext_raw, $encryption_key, $as_binary=true);
+        if (hash_equals($hmac, $calcmac))//PHP 5.6+ timing attack safe comparison
+            return $original_plaintext;
+        return false;
+    }
